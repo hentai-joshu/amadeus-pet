@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Amadeus 翻译</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #24161b;
+        --rose: #c7435d;
+        --paper: rgba(255, 252, 247, 0.98);
+        --line: rgba(36, 22, 27, 0.16);
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: transparent; }
+      body {
+        padding: 8px;
+        color: var(--ink);
+        font-family: "Avenir Next", "Hiragino Sans GB", sans-serif;
+        font-size: 13px;
+        overflow: hidden;
+      }
+
+      .card {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--paper);
+        box-shadow: 0 6px 24px rgba(36, 22, 27, 0.2);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px 6px;
+        color: var(--rose);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .close {
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: rgba(36, 22, 27, 0.55);
+        font-size: 17px;
+        line-height: 22px;
+        cursor: pointer;
+      }
+
+      .close:hover { background: rgba(199, 67, 93, 0.1); color: var(--rose); }
+
+      .selected {
+        max-height: 180px;
+        overflow: auto;
+        padding: 0 10px 8px;
+        color: rgba(36, 22, 27, 0.72);
+        font-size: 12px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 0 10px 10px;
+      }
+
+      .actions button {
+        width: 100%;
+        min-width: 0;
+        white-space: nowrap;
+      }
+
+      .translate {
+        padding: 5px 12px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--rose);
+        color: white;
+        cursor: pointer;
+      }
+
+      .translate:disabled { cursor: default; opacity: 0.55; }
+
+      .copy,
+      .summarize {
+        padding: 5px 12px;
+        border: 1px solid rgba(199, 67, 93, 0.35);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--rose);
+        cursor: pointer;
+      }
+
+      .copy:disabled,
+      .summarize:disabled { cursor: default; opacity: 0.45; }
+
+      .result {
+        max-height: 260px;
+        overflow: auto;
+        margin: 0 10px 10px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: rgba(199, 67, 93, 0.08);
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .selected::-webkit-scrollbar,
+      .result::-webkit-scrollbar { width: 6px; height: 6px; }
+
+      .selected::-webkit-scrollbar-thumb,
+      .result::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: rgba(36, 22, 27, 0.24);
+      }
+
+      .error { color: #a83048; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="topbar">
+        <span id="source">Amadeus · 翻译</span>
+        <button class="close" id="close" title="关闭">×</button>
+      </div>
+      <div class="selected" id="selected">正在读取选中文字…</div>
+      <div class="actions">
+        <button class="translate" id="translate">翻译成中文</button>
+        <button class="summarize" id="summarize">总结</button>
+        <button class="copy" id="copy" disabled>复制译文</button>
+        <button class="summarize" id="ask">问 Amadeus</button>
+      </div>
+      <div class="result" id="result" hidden></div>
+    </div>
+    <script>
+      const source = document.getElementById("source");
+      const selected = document.getElementById("selected");
+      const translate = document.getElementById("translate");
+      const summarize = document.getElementById("summarize");
+      const copyButton = document.getElementById("copy");
+      const askButton = document.getElementById("ask");
+      const close = document.getElementById("close");
+      const result = document.getElementById("result");
+      let taskRequestActive = false;
+      let taskType = "";
+      let hasTaskChunk = false;
+      let translationButtonLabel = "翻译成中文";
+      let translationFinished = false;
+      let resizePending = false;
+      let copyFeedbackTimer = null;
+
+      function requestResize() {
+        if (resizePending) return;
+        resizePending = true;
+        requestAnimationFrame(() => {
+          resizePending = false;
+          window.selectionApi.resize(document.documentElement.scrollHeight);
+        });
+      }
+
+      window.selectionApi.onTaskChunk((data) => {
+        if (!taskRequestActive || data?.type !== taskType || !data.chunk) return;
+        if (!hasTaskChunk) {
+          result.textContent = "";
+          hasTaskChunk = true;
+        }
+        result.textContent += data.chunk;
+        requestResize();
+      });
+
+      window.selectionApi.onTaskDone((data) => {
+        if (!taskRequestActive || data?.type !== taskType) return;
+        const finalText = data.text || (hasTaskChunk ? result.textContent : "");
+        result.textContent = finalText || "未返回翻译结果。";
+        copyButton.disabled = !finalText.trim();
+        if (taskType === "translate") {
+          translationFinished = true;
+          translate.textContent = "重新翻译";
+        } else {
+          summarize.textContent = "重新总结";
+          translate.textContent = translationFinished ? "重新翻译" : translationButtonLabel;
+        }
+        translate.disabled = false;
+        summarize.disabled = false;
+        askButton.disabled = false;
+        taskRequestActive = false;
+        requestResize();
+      });
+
+      window.selectionApi.onData((data) => {
+        taskRequestActive = false;
+        taskType = "";
+        hasTaskChunk = false;
+        translationFinished = false;
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer = null;
+        copyButton.disabled = true;
+        copyButton.textContent = "复制译文";
+        askButton.disabled = !data.text;
+        summarize.disabled = !data.text;
+        summarize.textContent = "总结";
+        source.textContent = data.appName ? `Amadeus · ${data.appName}` : "Amadeus · 翻译";
+        selected.textContent = data.text || "未读取到选中文字";
+        result.hidden = true;
+        result.textContent = "";
+        result.classList.remove("error");
+        translate.disabled = !data.text;
+        translationButtonLabel = data.targetLanguage === "英文" ? "翻译成英文" : "翻译成中文";
+        translate.textContent = translationButtonLabel;
+        requestResize();
+      });
+
+      async function runTask(type) {
+        if (taskRequestActive) return;
+        taskRequestActive = true;
+        taskType = type;
+        hasTaskChunk = false;
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer = null;
+        copyButton.disabled = true;
+        copyButton.textContent = "复制译文";
+        translate.disabled = true;
+        summarize.disabled = true;
+        askButton.disabled = true;
+        if (type === "translate") {
+          translate.textContent = "翻译中…";
+        } else {
+          summarize.textContent = "总结中…";
+        }
+        result.hidden = false;
+        result.classList.remove("error");
+        result.textContent = type === "translate" ? "正在请求 Amadeus…" : "正在总结…";
+        requestResize();
+        try {
+          await (type === "translate"
+            ? window.selectionApi.translate()
+            : window.selectionApi.summarize());
+        } catch (error) {
+          result.classList.add("error");
+          result.textContent = `${type === "translate" ? "翻译" : "总结"}失败：${error.message || error}`;
+          if (type === "translate") translate.textContent = "重试";
+          else summarize.textContent = "重试总结";
+          translate.disabled = false;
+          summarize.disabled = false;
+          askButton.disabled = false;
+          copyButton.disabled = true;
+          taskRequestActive = false;
+        } finally {
+          requestResize();
+        }
+      }
+
+      translate.addEventListener("click", () => runTask("translate"));
+      summarize.addEventListener("click", () => runTask("summary"));
+
+      askButton.addEventListener("click", async () => {
+        if (taskRequestActive || askButton.disabled) return;
+        askButton.disabled = true;
+        try {
+          await window.selectionApi.ask();
+        } catch (error) {
+          result.hidden = false;
+          result.classList.add("error");
+          result.textContent = `发送失败：${error.message || error}`;
+          askButton.disabled = false;
+          requestResize();
+        }
+      });
+
+      copyButton.addEventListener("click", async () => {
+        const text = result.textContent.trim();
+        if (!text || result.classList.contains("error") || copyButton.disabled) return;
+        copyButton.disabled = true;
+        try {
+          const copied = await window.selectionApi.copy(text);
+          if (!copied) throw new Error("没有可复制的译文。");
+          copyButton.textContent = "已复制";
+        } catch {
+          copyButton.textContent = "复制失败";
+        }
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer = setTimeout(() => {
+          copyButton.textContent = "复制译文";
+          copyButton.disabled = false;
+        }, 1200);
+      });
+
+      close.addEventListener("click", () => window.selectionApi.close());
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") window.selectionApi.close();
+      });
+    </script>
+  </body>
+</html>

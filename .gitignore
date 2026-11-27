@@ -1,0 +1,19 @@
+node_modules/
+dist/
+release/
+.DS_Store
+.env
+.env.*
+*.log
+
+# 编译出来的原生组件（由 scripts/ 生成）
+native/AmadeusSelectionAgent
+native/AmadeusScreenObserver
+
+# 内部交接文档，不进公开仓库
+项目交接与协同日志.md
+.workbuddy/
+
+# 打包资源（图标等）必须入库
+!build/
+!build/icon.icns

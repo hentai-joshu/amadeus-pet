@@ -1,0 +1,93 @@
+{
+  "name": "amadeus-pet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "macOS desktop pet AI assistant: Electron + React + Vite, talks to any Anthropic-compatible endpoint",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hentai-joshu/amadeus-pet.git"
+  },
+  "homepage": "https://github.com/hentai-joshu/amadeus-pet#readme",
+  "bugs": {
+    "url": "https://github.com/hentai-joshu/amadeus-pet/issues"
+  },
+  "author": "Amadeus Pet contributors",
+  "keywords": [
+    "electron",
+    "desktop-pet",
+    "macos",
+    "anthropic",
+    "llm",
+    "react"
+  ],
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "main": "electron/main.js",
+  "scripts": {
+    "build": "vite build",
+    "build:selection-agent": "node scripts/build-selection-agent.mjs",
+    "build:screen-observer": "node scripts/build-screen-observer.mjs",
+    "start": "npm run build && npm run build:selection-agent && npm run build:screen-observer && electron .",
+    "dist": "npm run build && npm run build:selection-agent && npm run build:screen-observer && electron-builder --mac --arm64 && bash scripts/make-dmg.sh",
+    "pack": "npm run build && npm run build:selection-agent && npm run build:screen-observer && electron-builder --mac --arm64 --dir"
+  },
+  "dependencies": {
+    "katex": "^0.17.0",
+    "markdown-it": "^14.2.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "electron": "^31.7.7",
+    "electron-builder": "^26.15.3",
+    "vite": "^7.0.0"
+  },
+  "build": {
+    "appId": "com.amadeus.pet",
+    "productName": "Amadeus Pet",
+    "copyright": "Copyright © 2026 Amadeus Pet contributors",
+    "asar": true,
+    "electronDist": "node_modules/electron/dist",
+    "afterPack": "scripts/after-pack.mjs",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.icns",
+      "identity": null,
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSScreenCaptureUsageDescription": "Amadeus 仅在用户请求或开启自主观察时读取当前窗口或桌面截图。"
+      }
+    },
+    "extraResources": [
+      {
+        "from": "native/AmadeusSelectionAgent",
+        "to": "native/AmadeusSelectionAgent"
+      },
+      {
+        "from": "native/AmadeusScreenObserver",
+        "to": "native/AmadeusScreenObserver"
+      }
+    ],
+    "artifactName": "Amadeus-Pet-${version}-${arch}.${ext}"
+  }
+}
