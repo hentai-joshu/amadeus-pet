@@ -10,6 +10,26 @@ Amadeus 只通过 HTTP 访问你填写的模型地址：不启动、不重启、
 
 ---
 
+## 界面预览
+
+| 桌宠面板 | 划词翻译 |
+| --- | --- |
+| ![桌宠面板](docs/screenshots/main-panel.jpg) | ![划词翻译](docs/screenshots/selection-translate.jpg) |
+
+| 待办 | 日程 |
+| --- | --- |
+| ![待办](docs/screenshots/todo.jpg) | ![日程](docs/screenshots/schedule.jpg) |
+
+| 主题色 | 聊天室模式 |
+| --- | --- |
+| ![主题色](docs/screenshots/theme.jpg) | ![聊天室模式](docs/screenshots/chatroom.jpg) |
+
+![角色状态](docs/screenshots/character-states.jpg)
+
+> 截图来自开发过程中的公开笔记，界面细节以当前版本为准。
+
+---
+
 ## 安装 & 启动
 
 ### 方式一：安装包（推荐）
