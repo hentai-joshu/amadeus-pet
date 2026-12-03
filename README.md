@@ -38,7 +38,9 @@ Amadeus 只通过 HTTP 访问你填写的模型地址：不启动、不重启、
 
 ### 方式一：安装包（推荐）
 
-下载 `Amadeus-Pet-<version>-arm64.dmg`，挂载后把 **Amadeus Pet** 拖进 Applications。
+从 [Releases](https://github.com/hentai-joshu/amadeus-pet/releases/latest) 下载 `Amadeus-Pet-<version>-arm64.dmg`，挂载后把 **Amadeus Pet** 拖进 Applications。
+
+需要 Apple Silicon（arm64）与 macOS 12.3 或更高版本（桌面观察依赖 ScreenCaptureKit）。
 
 当前构建未做 Apple 公证，首次打开会被 Gatekeeper 拦下：右键点图标 → 打开，或执行一次
 

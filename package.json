@@ -65,6 +65,7 @@
     "mac": {
       "category": "public.app-category.utilities",
       "icon": "build/icon.icns",
+      "minimumSystemVersion": "12.3",
       "identity": null,
       "target": [
         {
