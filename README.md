@@ -26,6 +26,10 @@ Amadeus 只通过 HTTP 访问你填写的模型地址：不启动、不重启、
 
 ![角色状态](docs/screenshots/character-states.jpg)
 
+走路动画（四帧循环，实际效果会按行走方向水平翻转）：
+
+![走路动画](docs/screenshots/walk.gif)
+
 > 截图来自开发过程中的公开笔记，界面细节以当前版本为准。
 
 ---
